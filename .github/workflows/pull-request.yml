@@ -1,0 +1,136 @@
+name: Pull Request
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  validate:
+    name: Validate PR
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Validate PR title
+      uses: amannn/action-semantic-pull-request@v5
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        types: |
+          feat
+          fix
+          docs
+          style
+          refactor
+          test
+          chore
+          ci
+        scopes: |
+          auth
+          dashboard
+          documents
+          frontend
+          backend
+          docker
+          ci
+          deps
+        requireScope: false
+        
+    - name: Check for breaking changes
+      run: |
+        if [[ "${{ github.event.pull_request.title }}" == *"BREAKING"* ]]; then
+          echo "⚠️ This PR contains breaking changes"
+          echo "breaking_change=true" >> $GITHUB_OUTPUT
+        fi
+        
+    - name: Validate commit messages
+      run: |
+        git fetch origin ${{ github.event.pull_request.base.ref }}
+        commits=$(git rev-list --no-merges origin/${{ github.event.pull_request.base.ref }}..HEAD)
+        for commit in $commits; do
+          message=$(git log --format=%B -n 1 $commit)
+          if ! echo "$message" | grep -qE "^(feat|fix|docs|style|refactor|test|chore|ci)(\(.+\))?: .+"; then
+            echo "❌ Invalid commit message format: $message"
+            echo "Use: type(scope): description"
+            exit 1
+          fi
+        done
+
+  size-check:
+    name: Bundle Size Check
+    runs-on: ubuntu-latest
+    if: contains(github.event.pull_request.changed_files, 'frontend/')
+    
+    steps:
+    - name: Checkout base
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.pull_request.base.ref }}
+        
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install and build base
+      run: |
+        cd frontend
+        npm ci
+        npm run build
+        
+    - name: Get base bundle size
+      run: |
+        cd frontend
+        BASE_SIZE=$(du -sb dist/ | cut -f1)
+        echo "BASE_SIZE=$BASE_SIZE" >> $GITHUB_ENV
+        
+    - name: Checkout PR
+      uses: actions/checkout@v4
+      
+    - name: Install and build PR
+      run: |
+        cd frontend
+        npm ci
+        npm run build
+        
+    - name: Get PR bundle size
+      run: |
+        cd frontend
+        PR_SIZE=$(du -sb dist/ | cut -f1)
+        echo "PR_SIZE=$PR_SIZE" >> $GITHUB_ENV
+        
+    - name: Compare bundle sizes
+      run: |
+        DIFF=$((PR_SIZE - BASE_SIZE))
+        DIFF_PERCENT=$(echo "scale=2; $DIFF * 100 / $BASE_SIZE" | bc -l)
+        
+        echo "📦 Bundle Size Analysis"
+        echo "Base: $(numfmt --to=iec $BASE_SIZE)"
+        echo "PR: $(numfmt --to=iec $PR_SIZE)"
+        echo "Difference: $(numfmt --to=iec $DIFF) ($DIFF_PERCENT%)"
+        
+        if [ $DIFF -gt 524288 ]; then # 512KB
+          echo "⚠️ Bundle size increased by more than 512KB"
+          exit 1
+        fi
+
+  auto-merge:
+    name: Auto Merge
+    runs-on: ubuntu-latest
+    needs: [validate, size-check]
+    if: |
+      always() && 
+      (needs.validate.result == 'success') &&
+      (needs.size-check.result == 'success' || needs.size-check.result == 'skipped') &&
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    
+    steps:
+    - name: Auto-merge Dependabot PRs
+      uses: pascalgn/merge-action@v0.15.6
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        merge_method: squash
