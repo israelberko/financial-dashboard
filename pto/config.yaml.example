@@ -1,0 +1,64 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PTO — config.yaml.example
+# Copy this file to ~/.pto/config.yaml (or ./config.yaml) and fill in your values.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── LLM (Amazon Bedrock) ─────────────────────────────────────────────────────
+llm:
+  # AWS region where Bedrock is available
+  region: us-east-1
+
+  # Model ID — Claude 3 Sonnet (recommended) or Llama 3 70B
+  model_id: anthropic.claude-3-sonnet-20240229-v1:0
+  # model_id: meta.llama3-70b-instruct-v1:0
+
+  # Generation parameters
+  max_tokens: 2048
+  temperature: 0.1
+
+  # AWS credentials — prefer IAM roles / environment variables over hardcoding.
+  # If left blank, boto3 will use the standard credential chain
+  # (env vars → ~/.aws/credentials → instance profile).
+  # aws_access_key_id: ""
+  # aws_secret_access_key: ""
+
+# ── Jira ─────────────────────────────────────────────────────────────────────
+jira:
+  # Your Atlassian Cloud base URL (no trailing slash)
+  base_url: https://yourorg.atlassian.net
+
+  # The email address associated with your Atlassian account
+  email: you@example.com
+
+  # Jira API token — generate at https://id.atlassian.com/manage-profile/security/api-tokens
+  api_token: YOUR_JIRA_API_TOKEN
+
+  # Default project key for new issues (e.g. ENG, PROJ, DEV)
+  default_project: ENG
+
+  # Default issue type (Task / Story / Bug / Sub-task)
+  issue_type: Task
+
+# ── Google Tasks ─────────────────────────────────────────────────────────────
+google_tasks:
+  enabled: true
+
+  # Leave as "@default" to use the user's primary task list,
+  # or specify a list ID from the Google Tasks API.
+  default_list_id: "@default"
+
+  # OAuth credentials — download from Google Cloud Console:
+  #   APIs & Services → Credentials → OAuth 2.0 Client IDs → Desktop app
+  # Save the downloaded JSON to the path below.
+  # credentials_path defaults to ~/.pto/google_credentials.json
+
+# ── Dashboard ─────────────────────────────────────────────────────────────────
+dashboard:
+  # How often (seconds) the dashboard auto-refreshes task data (0 = off)
+  refresh_interval: 30
+
+# ── MCP Server ────────────────────────────────────────────────────────────────
+mcp:
+  # Set to true to pass Jira project context to the LLM on every call.
+  # Requires the Jira section above to be configured.
+  use_jira_context: true

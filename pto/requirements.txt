@@ -1,0 +1,29 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# PTO — Python dependencies
+# Install with:  pip install -r requirements.txt
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Amazon Bedrock (LLM)
+boto3>=1.34.0
+botocore>=1.34.0
+
+# Global hotkey capture + clipboard
+keyboard>=0.13.5
+pyperclip>=1.8.2
+
+# Google Tasks API
+google-api-python-client>=2.120.0
+google-auth>=2.28.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+
+# Jira REST API
+requests>=2.31.0
+
+# Configuration
+PyYAML>=6.0.1
+
+# UI — Tkinter is part of the Python standard library;
+# no extra install needed on most systems.
+# On Debian/Ubuntu if tkinter is missing:
+#   sudo apt install python3-tk
